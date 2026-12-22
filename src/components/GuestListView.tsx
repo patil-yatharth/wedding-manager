@@ -146,7 +146,7 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-20">
       {/* Guest Summary KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white rounded-2xl border border-stone-200/80 p-4 sm:p-5 shadow-xs">
@@ -226,14 +226,6 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Export Excel</span>
-            </button>
-
-            <button
-              onClick={onAddInvite}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl text-sm font-semibold bg-rose-800 text-white hover:bg-rose-900 shadow-xs cursor-pointer"
-            >
-              <UserPlus className="w-4 h-4" />
-              Add Invite
             </button>
           </div>
         </div>
@@ -497,6 +489,17 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
           })}
         </div>
       )}
+
+      {/* Fixed Add Invite Button */}
+      <button
+        type="button"
+        onClick={onAddInvite}
+        className="fixed bottom-5 right-5 sm:bottom-7 sm:right-7 z-40 inline-flex items-center gap-2 px-5 py-3.5 rounded-full text-sm font-semibold bg-rose-800 text-white hover:bg-rose-900 active:scale-[0.98] shadow-lg shadow-rose-950/25 ring-1 ring-white/20 transition-all cursor-pointer"
+        title="Add Invite"
+      >
+        <UserPlus className="w-4 h-4" />
+        <span>Add Invite</span>
+      </button>
     </div>
   );
 };

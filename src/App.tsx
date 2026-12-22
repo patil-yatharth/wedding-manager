@@ -54,6 +54,7 @@ import { GuestListView } from './components/GuestListView';
 import { GuestInviteModal } from './components/GuestInviteModal';
 import { GuestMemberModal } from './components/GuestMemberModal';
 import { PasscodeGate } from './components/PasscodeGate';
+import { ConfirmActionModal } from './components/ConfirmActionModal';
 
 type ActiveTab = 'dashboard' | 'ledger' | 'comparison' | 'guests';
 
@@ -114,6 +115,20 @@ export function App() {
     invite: GuestInvite | null;
     member?: GuestMember | null;
   }>({ isOpen: false, mode: 'create', invite: null });
+
+  const [confirmModal, setConfirmModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmButtonLabel?: string;
+    tone?: 'danger' | 'warning';
+    onConfirm: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
 
   // Cloud sync state (URL & key from backend/.env; secret passcode from user)
   const supabaseEnv = useMemo(() => loadSupabaseEnv(), []);
@@ -472,20 +487,27 @@ export function App() {
 
   const handleDeleteEntry = (entry: ComputedEntry) => {
     const msg = entry.hasChildren
-      ? `Delete "${entry.title}" and all ${entry.children.length} nested sub-entries?`
-      : `Delete "${entry.title}"?`;
-    if (!window.confirm(msg)) return;
-
-    mutateWorkspace(
-      (prev) => ({
-        ...prev,
-        entries: deleteEntryFromTree(prev.entries, entry.id),
-      }),
-      {
-        action: 'removed',
-        targetTitle: entry.title,
-      }
-    );
+      ? `Delete "${entry.title}" and all ${entry.children.length} nested sub-entries? This cannot be undone.`
+      : `Delete "${entry.title}"? This cannot be undone.`;
+    setConfirmModal({
+      isOpen: true,
+      title: 'Delete Budget Entry',
+      message: msg,
+      confirmButtonLabel: 'Delete Entry',
+      tone: 'danger',
+      onConfirm: () => {
+        mutateWorkspace(
+          (prev) => ({
+            ...prev,
+            entries: deleteEntryFromTree(prev.entries, entry.id),
+          }),
+          {
+            action: 'removed',
+            targetTitle: entry.title,
+          }
+        );
+      },
+    });
   };
 
   const handleQuickUpdateAmount = (
@@ -600,16 +622,24 @@ export function App() {
   const handleDeleteInvite = (invite: GuestInvite) => {
     const msg =
       invite.members.length > 0
-        ? `Delete invite "${invite.title}" and all ${invite.members.length} nested members?`
-        : `Delete invite "${invite.title}"?`;
-    if (!window.confirm(msg)) return;
-    mutateWorkspace(
-      (prev) => ({
-        ...prev,
-        guests: (prev.guests || []).filter((i) => i.id !== invite.id),
-      }),
-      { action: 'removed invite', targetTitle: invite.title }
-    );
+        ? `Delete invite "${invite.title}" and all ${invite.members.length} nested members? This cannot be undone.`
+        : `Delete invite "${invite.title}"? This cannot be undone.`;
+    setConfirmModal({
+      isOpen: true,
+      title: 'Delete Guest Invite',
+      message: msg,
+      confirmButtonLabel: 'Delete Invite',
+      tone: 'danger',
+      onConfirm: () => {
+        mutateWorkspace(
+          (prev) => ({
+            ...prev,
+            guests: (prev.guests || []).filter((i) => i.id !== invite.id),
+          }),
+          { action: 'removed invite', targetTitle: invite.title }
+        );
+      },
+    });
   };
 
   const handleSaveGuestMember = (data: {
@@ -686,23 +716,34 @@ export function App() {
   };
 
   const handleDeleteGuestMember = (invite: GuestInvite, member: GuestMember) => {
-    if (!window.confirm(`Remove "${member.name}" from "${invite.title}"?`)) return;
-    mutateWorkspace(
-      (prev) => ({
-        ...prev,
-        guests: (prev.guests || []).map((inv) =>
-          inv.id === invite.id
-            ? {
-                ...inv,
-                members: inv.members.filter((m) => m.id !== member.id),
-                updatedAt: new Date().toISOString(),
-                updatedBy: activeMember.name,
-              }
-            : inv
-        ),
-      }),
-      { action: `removed guest "${member.name}" from`, targetTitle: invite.title }
-    );
+    setConfirmModal({
+      isOpen: true,
+      title: 'Remove Guest Member',
+      message: `Remove "${member.name}" from "${invite.title}"? This cannot be undone.`,
+      confirmButtonLabel: 'Remove Member',
+      tone: 'danger',
+      onConfirm: () => {
+        mutateWorkspace(
+          (prev) => ({
+            ...prev,
+            guests: (prev.guests || []).map((inv) =>
+              inv.id === invite.id
+                ? {
+                    ...inv,
+                    members: inv.members.filter((m) => m.id !== member.id),
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: activeMember.name,
+                  }
+                : inv
+            ),
+          }),
+          {
+            action: `removed guest "${member.name}" from`,
+            targetTitle: invite.title,
+          }
+        );
+      },
+    });
   };
 
   const handleExportJson = () => {
@@ -1048,19 +1089,47 @@ export function App() {
             : undefined
         }
         onLoadSample={() => {
-          if (window.confirm('Replace current data with sample wedding budget?')) {
-            setWorkspace(DEFAULT_WORKSPACE);
-            setExpandedIds(new Set(DEFAULT_WORKSPACE.entries.map((e) => e.id)));
-            setIsSettingsOpen(false);
-          }
+          setConfirmModal({
+            isOpen: true,
+            title: 'Reset to Sample Data',
+            message:
+              'Replace all current budget entries and guest list data with the sample wedding budget? Any unsaved changes will be lost.',
+            confirmButtonLabel: 'Reset to Sample',
+            tone: 'warning',
+            onConfirm: () => {
+              setWorkspace(DEFAULT_WORKSPACE);
+              setExpandedIds(
+                new Set(DEFAULT_WORKSPACE.entries.map((e) => e.id))
+              );
+              setIsSettingsOpen(false);
+            },
+          });
         }}
         onStartFresh={() => {
-          if (window.confirm('Clear all entries and start with an empty budget?')) {
-            setWorkspace(EMPTY_WORKSPACE);
-            setExpandedIds(new Set(EMPTY_WORKSPACE.entries.map((e) => e.id)));
-            setIsSettingsOpen(false);
-          }
+          setConfirmModal({
+            isOpen: true,
+            title: 'Reset & Clear All Data',
+            message:
+              'Clear all budget entries and guest list data and start with an empty budget? This cannot be undone.',
+            confirmButtonLabel: 'Clear All Data',
+            tone: 'danger',
+            onConfirm: () => {
+              setWorkspace(EMPTY_WORKSPACE);
+              setExpandedIds(new Set(EMPTY_WORKSPACE.entries.map((e) => e.id)));
+              setIsSettingsOpen(false);
+            },
+          });
         }}
+      />
+
+      <ConfirmActionModal
+        isOpen={confirmModal.isOpen}
+        title={confirmModal.title}
+        message={confirmModal.message}
+        confirmButtonLabel={confirmModal.confirmButtonLabel}
+        tone={confirmModal.tone}
+        onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmModal.onConfirm}
       />
     </div>
   );
