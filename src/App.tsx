@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   Cloud,
   FolderTree,
   Heart,
@@ -7,6 +8,7 @@ import {
   Scale,
   Settings2,
   Users,
+  X,
 } from 'lucide-react';
 import {
   BudgetEntry,
@@ -35,6 +37,7 @@ import {
 import {
   clearFamilyPasscode,
   createCloudClient,
+  fetchCloudMeta,
   fetchCloudWorkspace,
   loadActiveMemberId,
   loadFamilyPasscode,
@@ -44,6 +47,7 @@ import {
   saveActiveMemberId,
   saveFamilyPasscode,
   saveLocalWorkspace,
+  VersionConflictError,
 } from './services/storage';
 import { DashboardView } from './components/DashboardView';
 import { BudgetTreeView } from './components/BudgetTreeView';
@@ -143,9 +147,11 @@ export function App() {
     'local' | 'connecting' | 'synced' | 'error'
   >(supabaseConfig ? 'connecting' : 'local');
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
   const [isSyncingNow, setIsSyncingNow] = useState(false);
   const skipNextCloudPushRef = useRef(false);
   const lastSyncedJsonRef = useRef<string>('');
+  const lastSyncedVersionRef = useRef<number | null>(null);
   const pendingPushRef = useRef(false);
 
   const computedEntries = useMemo(
@@ -245,13 +251,22 @@ export function App() {
         );
         if (cancelled) return;
         if (remote) {
-          const normalized = normalizeRemote(remote);
+          const normalized = normalizeRemote(remote.workspace);
           lastSyncedJsonRef.current = JSON.stringify(normalized);
+          lastSyncedVersionRef.current = remote.version;
           skipNextCloudPushRef.current = true;
           setWorkspace(normalized);
         } else {
           lastSyncedJsonRef.current = JSON.stringify(workspace);
-          await pushCloudWorkspace(client, supabaseConfig.roomCode, workspace);
+          const meta = await pushCloudWorkspace(
+            client,
+            supabaseConfig.roomCode,
+            workspace,
+            null
+          );
+          if (meta) {
+            lastSyncedVersionRef.current = meta.version;
+          }
         }
         if (!cancelled) setSyncStatus('synced');
       } catch (err) {
@@ -273,9 +288,15 @@ export function App() {
       }
     })();
 
-    const applyRemoteIfNew = (remote: Partial<BudgetWorkspace>) => {
+    const applyRemoteIfNew = (
+      remote: Partial<BudgetWorkspace>,
+      version: number | null = null
+    ) => {
       const normalized = normalizeRemote(remote);
       const json = JSON.stringify(normalized);
+      if (version !== null) {
+        lastSyncedVersionRef.current = version;
+      }
       if (json === lastSyncedJsonRef.current) return;
       lastSyncedJsonRef.current = json;
       skipNextCloudPushRef.current = true;
@@ -295,8 +316,16 @@ export function App() {
             filter: `room_code=eq.${supabaseConfig.roomCode}`,
           },
           (payload) => {
-            const next = (payload.new as { data?: Partial<BudgetWorkspace> })?.data;
-            if (next) applyRemoteIfNew(next);
+            const row = payload.new as {
+              data?: Partial<BudgetWorkspace>;
+              version?: number;
+            };
+            if (row?.data) {
+              applyRemoteIfNew(
+                row.data,
+                typeof row.version === 'number' ? row.version : null
+              );
+            }
           }
         )
         .subscribe();
@@ -307,9 +336,23 @@ export function App() {
     const pullLatest = async () => {
       if (cancelled || pendingPushRef.current) return;
       try {
+        // Lightweight metadata check first (~50 bytes) to avoid re-downloading
+        // the full JSON payload when nothing changed.
+        if (lastSyncedVersionRef.current !== null) {
+          try {
+            const meta = await fetchCloudMeta(client, supabaseConfig.roomCode);
+            if (cancelled || pendingPushRef.current) return;
+            if (meta && meta.version === lastSyncedVersionRef.current) {
+              return;
+            }
+          } catch {
+            // If get_wedding_room_meta is not installed yet, fall through to full fetch
+          }
+        }
+
         const remote = await fetchCloudWorkspace(client, supabaseConfig.roomCode);
         if (!cancelled && remote && !pendingPushRef.current) {
-          applyRemoteIfNew(remote);
+          applyRemoteIfNew(remote.workspace, remote.version);
         }
       } catch {
         // Silent background refresh
@@ -354,9 +397,61 @@ export function App() {
     const timer = setTimeout(async () => {
       setIsSyncingNow(true);
       try {
-        await pushCloudWorkspace(client, supabaseConfig.roomCode, workspace);
+        const meta = await pushCloudWorkspace(
+          client,
+          supabaseConfig.roomCode,
+          workspace,
+          lastSyncedVersionRef.current
+        );
         lastSyncedJsonRef.current = json;
+        if (meta) {
+          lastSyncedVersionRef.current = meta.version;
+        }
+        setSyncError(null);
       } catch (err) {
+        if (err instanceof VersionConflictError) {
+          // Another tab/device saved a newer version — pull it instead of overwriting
+          try {
+            const latest = await fetchCloudWorkspace(
+              client,
+              supabaseConfig.roomCode
+            );
+            if (latest) {
+              const normalized: BudgetWorkspace = {
+                ...DEFAULT_WORKSPACE,
+                ...latest.workspace,
+                members:
+                  Array.isArray(latest.workspace.members) &&
+                  latest.workspace.members.length > 0
+                    ? latest.workspace.members
+                    : DEFAULT_WORKSPACE.members,
+                entries: Array.isArray(latest.workspace.entries)
+                  ? latest.workspace.entries
+                  : [],
+                guests: Array.isArray(latest.workspace.guests)
+                  ? latest.workspace.guests
+                  : [],
+                guestTags: Array.isArray(latest.workspace.guestTags)
+                  ? latest.workspace.guestTags
+                  : [],
+                activityLog: Array.isArray(latest.workspace.activityLog)
+                  ? latest.workspace.activityLog
+                  : [],
+              };
+              lastSyncedJsonRef.current = JSON.stringify(normalized);
+              lastSyncedVersionRef.current = latest.version;
+              skipNextCloudPushRef.current = true;
+              setWorkspace(normalized);
+            }
+          } catch {
+            // If pulling latest also fails, leave notice so user can refresh
+          }
+          setSyncNotice(
+            'Another family member saved newer changes just now. We loaded the latest version so nothing was overwritten — please re-apply your last edit.'
+          );
+          return;
+        }
+
         const msg =
           err instanceof Error
             ? err.message
@@ -930,6 +1025,21 @@ export function App() {
 
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        {syncNotice && (
+          <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 shadow-2xs">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <p className="flex-1 leading-snug">{syncNotice}</p>
+            <button
+              type="button"
+              onClick={() => setSyncNotice(null)}
+              aria-label="Dismiss notice"
+              className="p-0.5 rounded-md text-amber-700 hover:bg-amber-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {activeTab === 'dashboard' && (
           <DashboardView
             computedEntries={computedEntries}
