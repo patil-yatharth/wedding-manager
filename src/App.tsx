@@ -656,6 +656,7 @@ export function App() {
 
   const handleSaveInvite = (data: {
     title: string;
+    titleDevanagari: string;
     rsvp: RsvpStatus;
     ownerId: string;
     city: string;
@@ -668,6 +669,7 @@ export function App() {
       const newInvite: GuestInvite = {
         id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: data.title,
+        titleDevanagari: data.titleDevanagari || undefined,
         rsvp: data.rsvp,
         ownerId: data.ownerId,
         city: data.city || undefined,
@@ -696,6 +698,7 @@ export function App() {
               ? {
                   ...inv,
                   title: data.title,
+                  titleDevanagari: data.titleDevanagari || undefined,
                   rsvp: data.rsvp,
                   ownerId: data.ownerId,
                   city: data.city || undefined,
@@ -739,6 +742,7 @@ export function App() {
 
   const handleSaveGuestMember = (data: {
     name: string;
+    nameDevanagari: string;
     relation: string;
     rsvp: RsvpStatus;
     tags: string[];
@@ -751,6 +755,7 @@ export function App() {
       const newMember: GuestMember = {
         id: `gm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         name: data.name,
+        nameDevanagari: data.nameDevanagari || undefined,
         relation: data.relation || undefined,
         rsvp: data.rsvp,
         tags: data.tags,
@@ -789,6 +794,7 @@ export function App() {
                       ? {
                           ...m,
                           name: data.name,
+                          nameDevanagari: data.nameDevanagari || undefined,
                           relation: data.relation || undefined,
                           rsvp: data.rsvp,
                           tags: data.tags,

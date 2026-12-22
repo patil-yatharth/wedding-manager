@@ -69,6 +69,7 @@ function buildGuestSheet(
     rows.push({
       'Invite / Family': inv.title,
       'Guest Name': inv.title,
+      'Devanagari Name': inv.titleDevanagari || '',
       Relation: 'Primary Invitee',
       'RSVP Status': inv.rsvp.toUpperCase(),
       'Invite Tags': inviteTags,
@@ -83,6 +84,7 @@ function buildGuestSheet(
       rows.push({
         'Invite / Family': inv.title,
         'Guest Name': gm.name,
+        'Devanagari Name': gm.nameDevanagari || '',
         Relation: gm.relation || 'Member',
         'RSVP Status': gm.rsvp.toUpperCase(),
         'Invite Tags': inviteTags,
@@ -99,6 +101,7 @@ function buildGuestSheet(
     rows.push({
       'Invite / Family': 'No guests yet',
       'Guest Name': '',
+      'Devanagari Name': '',
       Relation: '',
       'RSVP Status': '',
       'Invite Tags': '',
@@ -113,6 +116,7 @@ function buildGuestSheet(
   const ws = XLSX.utils.json_to_sheet(rows);
   ws['!cols'] = [
     { wch: 26 },
+    { wch: 24 },
     { wch: 24 },
     { wch: 14 },
     { wch: 14 },

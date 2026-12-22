@@ -124,11 +124,13 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
       if (!q) return true;
       return (
         inv.title.toLowerCase().includes(q) ||
+        (inv.titleDevanagari && inv.titleDevanagari.toLowerCase().includes(q)) ||
         (inv.city && inv.city.toLowerCase().includes(q)) ||
         inv.tags.some((t) => t.toLowerCase().includes(q)) ||
         inv.members.some(
           (m) =>
             m.name.toLowerCase().includes(q) ||
+            (m.nameDevanagari && m.nameDevanagari.toLowerCase().includes(q)) ||
             (m.relation && m.relation.toLowerCase().includes(q)) ||
             m.tags.some((t) => t.toLowerCase().includes(q))
         )
@@ -318,6 +320,11 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
                         <span className="font-bold text-stone-900 text-base">
                           {invite.title}
                         </span>
+                        {invite.titleDevanagari && (
+                          <span className="text-sm font-medium text-stone-600">
+                            ({invite.titleDevanagari})
+                          </span>
+                        )}
                         <span
                           className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${rsvpInfo.cls}`}
                         >
@@ -435,6 +442,11 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
                                   <span className="text-sm font-medium text-stone-900">
                                     {gm.name}
                                   </span>
+                                  {gm.nameDevanagari && (
+                                    <span className="text-xs font-medium text-stone-600">
+                                      ({gm.nameDevanagari})
+                                    </span>
+                                  )}
                                   {gm.relation && (
                                     <span className="text-xs text-stone-500">
                                       ({gm.relation})

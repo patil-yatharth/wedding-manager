@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { FamilyMember, GuestInvite, RsvpStatus } from '../types/budget';
 import { TagInput } from './TagInput';
+import { DevanagariField } from './DevanagariField';
 
 interface GuestInviteModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface GuestInviteModalProps {
   onClose: () => void;
   onSave: (data: {
     title: string;
+    titleDevanagari: string;
     rsvp: RsvpStatus;
     ownerId: string;
     city: string;
@@ -35,6 +37,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
   onSave,
 }) => {
   const [title, setTitle] = useState('');
+  const [titleDevanagari, setTitleDevanagari] = useState('');
   const [rsvp, setRsvp] = useState<RsvpStatus>('invited');
   const [ownerId, setOwnerId] = useState(activeMemberId);
   const [city, setCity] = useState('');
@@ -46,6 +49,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
     if (!isOpen) return;
     if (mode === 'edit' && initialInvite) {
       setTitle(initialInvite.title);
+      setTitleDevanagari(initialInvite.titleDevanagari || '');
       setRsvp(initialInvite.rsvp);
       setOwnerId(initialInvite.ownerId || activeMemberId);
       setCity(initialInvite.city || '');
@@ -54,6 +58,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
       setTags(initialInvite.tags || []);
     } else {
       setTitle('');
+      setTitleDevanagari('');
       setRsvp('invited');
       setOwnerId(activeMemberId);
       setCity('');
@@ -70,6 +75,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
     if (!title.trim()) return;
     onSave({
       title: title.trim(),
+      titleDevanagari: titleDevanagari.trim(),
       rsvp,
       ownerId,
       city: city.trim(),
@@ -112,6 +118,13 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
               className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-700/25 focus:border-rose-700"
             />
           </div>
+
+          <DevanagariField
+            isOpen={isOpen}
+            sourceText={title}
+            value={titleDevanagari}
+            onChange={setTitleDevanagari}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

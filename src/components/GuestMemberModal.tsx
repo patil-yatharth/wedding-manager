@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { GuestMember, RsvpStatus } from '../types/budget';
 import { TagInput } from './TagInput';
+import { DevanagariField } from './DevanagariField';
 
 interface GuestMemberModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ interface GuestMemberModalProps {
   onClose: () => void;
   onSave: (data: {
     name: string;
+    nameDevanagari: string;
     relation: string;
     rsvp: RsvpStatus;
     tags: string[];
@@ -30,6 +32,7 @@ export const GuestMemberModal: React.FC<GuestMemberModalProps> = ({
   onSave,
 }) => {
   const [name, setName] = useState('');
+  const [nameDevanagari, setNameDevanagari] = useState('');
   const [relation, setRelation] = useState('');
   const [rsvp, setRsvp] = useState<RsvpStatus>('confirmed');
   const [tags, setTags] = useState<string[]>([]);
@@ -38,11 +41,13 @@ export const GuestMemberModal: React.FC<GuestMemberModalProps> = ({
     if (!isOpen) return;
     if (mode === 'edit' && initialMember) {
       setName(initialMember.name);
+      setNameDevanagari(initialMember.nameDevanagari || '');
       setRelation(initialMember.relation || '');
       setRsvp(initialMember.rsvp);
       setTags(initialMember.tags || []);
     } else {
       setName('');
+      setNameDevanagari('');
       setRelation('');
       setRsvp('confirmed');
       setTags([]);
@@ -56,6 +61,7 @@ export const GuestMemberModal: React.FC<GuestMemberModalProps> = ({
     if (!name.trim()) return;
     onSave({
       name: name.trim(),
+      nameDevanagari: nameDevanagari.trim(),
       relation: relation.trim(),
       rsvp,
       tags,
@@ -95,6 +101,13 @@ export const GuestMemberModal: React.FC<GuestMemberModalProps> = ({
               className="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-rose-700/25 focus:border-rose-700"
             />
           </div>
+
+          <DevanagariField
+            isOpen={isOpen}
+            sourceText={name}
+            value={nameDevanagari}
+            onChange={setNameDevanagari}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>

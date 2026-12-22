@@ -7,6 +7,7 @@ export type RsvpStatus = 'pending' | 'invited' | 'confirmed' | 'declined';
 export interface GuestMember {
   id: string;
   name: string;
+  nameDevanagari?: string;
   relation?: string;
   rsvp: RsvpStatus;
   tags: string[];
@@ -15,6 +16,7 @@ export interface GuestMember {
 export interface GuestInvite {
   id: string;
   title: string;
+  titleDevanagari?: string;
   rsvp: RsvpStatus;
   ownerId: string;
   phone?: string;
