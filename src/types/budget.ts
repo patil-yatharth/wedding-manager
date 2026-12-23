@@ -4,6 +4,29 @@ export type EntryStatus = 'planned' | 'booked' | 'paid';
 
 export type RsvpStatus = 'pending' | 'invited' | 'confirmed' | 'declined';
 
+export type GuestCategory = 'relatives' | 'doctors' | 'others';
+
+export const GUEST_CATEGORIES: { id: GuestCategory; label: string }[] = [
+  { id: 'relatives', label: 'Relatives' },
+  { id: 'doctors', label: 'Doctors' },
+  { id: 'others', label: 'Others' },
+];
+
+export function getInviteCategory(invite: Pick<GuestInvite, 'category'>): GuestCategory {
+  if (
+    invite.category === 'relatives' ||
+    invite.category === 'doctors' ||
+    invite.category === 'others'
+  ) {
+    return invite.category;
+  }
+  return 'others';
+}
+
+export function getGuestCategoryLabel(category: GuestCategory): string {
+  return GUEST_CATEGORIES.find((c) => c.id === category)?.label || 'Others';
+}
+
 export interface GuestMember {
   id: string;
   name: string;
@@ -17,6 +40,7 @@ export interface GuestInvite {
   id: string;
   title: string;
   titleDevanagari?: string;
+  category?: GuestCategory;
   rsvp: RsvpStatus;
   ownerId: string;
   phone?: string;

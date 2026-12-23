@@ -17,6 +17,9 @@ import {
   CurrencyCode,
   EntryStatus,
   FamilyMember,
+  getGuestCategoryLabel,
+  getInviteCategory,
+  GuestCategory,
   GuestInvite,
   GuestMember,
   RsvpStatus,
@@ -111,7 +114,8 @@ export function App() {
     isOpen: boolean;
     mode: 'create' | 'edit';
     invite?: GuestInvite | null;
-  }>({ isOpen: false, mode: 'create' });
+    defaultCategory?: GuestCategory;
+  }>({ isOpen: false, mode: 'create', defaultCategory: 'others' });
 
   const [guestMemberModal, setGuestMemberModal] = useState<{
     isOpen: boolean;
@@ -657,6 +661,7 @@ export function App() {
   const handleSaveInvite = (data: {
     title: string;
     titleDevanagari: string;
+    category: GuestCategory;
     rsvp: RsvpStatus;
     ownerId: string;
     city: string;
@@ -670,6 +675,7 @@ export function App() {
         id: `inv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         title: data.title,
         titleDevanagari: data.titleDevanagari || undefined,
+        category: data.category,
         rsvp: data.rsvp,
         ownerId: data.ownerId,
         city: data.city || undefined,
@@ -699,6 +705,7 @@ export function App() {
                   ...inv,
                   title: data.title,
                   titleDevanagari: data.titleDevanagari || undefined,
+                  category: data.category,
                   rsvp: data.rsvp,
                   ownerId: data.ownerId,
                   city: data.city || undefined,
@@ -715,6 +722,34 @@ export function App() {
         { action: 'updated guest invite', targetTitle: data.title }
       );
     }
+  };
+
+  const handleMoveInviteCategory = (
+    invite: GuestInvite,
+    targetCategory: GuestCategory
+  ) => {
+    if (getInviteCategory(invite) === targetCategory) return;
+    const now = new Date().toISOString();
+    const targetLabel = getGuestCategoryLabel(targetCategory);
+    mutateWorkspace(
+      (prev) => ({
+        ...prev,
+        guests: (prev.guests || []).map((inv) =>
+          inv.id === invite.id
+            ? {
+                ...inv,
+                category: targetCategory,
+                updatedAt: now,
+                updatedBy: activeMember.name,
+              }
+            : inv
+        ),
+      }),
+      {
+        action: `shifted invite to ${targetLabel}:`,
+        targetTitle: invite.title,
+      }
+    );
   };
 
   const handleDeleteInvite = (invite: GuestInvite) => {
@@ -1115,12 +1150,18 @@ export function App() {
             invites={guests}
             members={workspace.members}
             availableTags={availableGuestTags}
-            onAddInvite={() =>
-              setInviteModal({ isOpen: true, mode: 'create', invite: null })
+            onAddInvite={(defaultCategory = 'others') =>
+              setInviteModal({
+                isOpen: true,
+                mode: 'create',
+                invite: null,
+                defaultCategory,
+              })
             }
             onEditInvite={(invite) =>
               setInviteModal({ isOpen: true, mode: 'edit', invite })
             }
+            onMoveInviteCategory={handleMoveInviteCategory}
             onDeleteInvite={handleDeleteInvite}
             onAddGuestMember={(invite) =>
               setGuestMemberModal({
@@ -1162,6 +1203,7 @@ export function App() {
         isOpen={inviteModal.isOpen}
         mode={inviteModal.mode}
         initialInvite={inviteModal.invite}
+        defaultCategory={inviteModal.defaultCategory}
         members={workspace.members}
         activeMemberId={activeMemberId}
         availableTags={availableGuestTags}

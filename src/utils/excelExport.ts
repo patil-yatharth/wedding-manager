@@ -1,5 +1,11 @@
 import * as XLSX from 'xlsx';
-import { ComputedEntry, FamilyMember, GuestInvite } from '../types/budget';
+import {
+  ComputedEntry,
+  FamilyMember,
+  getGuestCategoryLabel,
+  getInviteCategory,
+  GuestInvite,
+} from '../types/budget';
 import { flattenLeaves, sumWorkspace } from './budgetTree';
 
 function buildBudgetSheet(
@@ -65,8 +71,10 @@ function buildGuestSheet(
   for (const inv of invites) {
     const ownerName = memberMap.get(inv.ownerId) || '';
     const inviteTags = inv.tags.join(', ');
+    const categoryLabel = getGuestCategoryLabel(getInviteCategory(inv));
 
     rows.push({
+      Category: categoryLabel,
       'Invite / Family': inv.title,
       'Guest Name': inv.title,
       'Devanagari Name': inv.titleDevanagari || '',
@@ -82,6 +90,7 @@ function buildGuestSheet(
 
     for (const gm of inv.members) {
       rows.push({
+        Category: categoryLabel,
         'Invite / Family': inv.title,
         'Guest Name': gm.name,
         'Devanagari Name': gm.nameDevanagari || '',
@@ -99,6 +108,7 @@ function buildGuestSheet(
 
   if (rows.length === 0) {
     rows.push({
+      Category: '',
       'Invite / Family': 'No guests yet',
       'Guest Name': '',
       'Devanagari Name': '',
@@ -115,6 +125,7 @@ function buildGuestSheet(
 
   const ws = XLSX.utils.json_to_sheet(rows);
   ws['!cols'] = [
+    { wch: 14 },
     { wch: 26 },
     { wch: 24 },
     { wch: 24 },

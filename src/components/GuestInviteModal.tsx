@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { FamilyMember, GuestInvite, RsvpStatus } from '../types/budget';
+import {
+  FamilyMember,
+  getInviteCategory,
+  GUEST_CATEGORIES,
+  GuestCategory,
+  GuestInvite,
+  RsvpStatus,
+} from '../types/budget';
 import { TagInput } from './TagInput';
 import { DevanagariField } from './DevanagariField';
 
@@ -8,6 +15,7 @@ interface GuestInviteModalProps {
   isOpen: boolean;
   mode: 'create' | 'edit';
   initialInvite?: GuestInvite | null;
+  defaultCategory?: GuestCategory;
   members: FamilyMember[];
   activeMemberId: string;
   availableTags: string[];
@@ -16,6 +24,7 @@ interface GuestInviteModalProps {
   onSave: (data: {
     title: string;
     titleDevanagari: string;
+    category: GuestCategory;
     rsvp: RsvpStatus;
     ownerId: string;
     city: string;
@@ -29,6 +38,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
   isOpen,
   mode,
   initialInvite,
+  defaultCategory = 'others',
   members,
   activeMemberId,
   availableTags,
@@ -38,6 +48,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
 }) => {
   const [title, setTitle] = useState('');
   const [titleDevanagari, setTitleDevanagari] = useState('');
+  const [category, setCategory] = useState<GuestCategory>(defaultCategory);
   const [rsvp, setRsvp] = useState<RsvpStatus>('invited');
   const [ownerId, setOwnerId] = useState(activeMemberId);
   const [city, setCity] = useState('');
@@ -50,6 +61,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
     if (mode === 'edit' && initialInvite) {
       setTitle(initialInvite.title);
       setTitleDevanagari(initialInvite.titleDevanagari || '');
+      setCategory(getInviteCategory(initialInvite));
       setRsvp(initialInvite.rsvp);
       setOwnerId(initialInvite.ownerId || activeMemberId);
       setCity(initialInvite.city || '');
@@ -59,6 +71,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
     } else {
       setTitle('');
       setTitleDevanagari('');
+      setCategory(defaultCategory);
       setRsvp('invited');
       setOwnerId(activeMemberId);
       setCity('');
@@ -66,7 +79,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
       setNotes('');
       setTags([]);
     }
-  }, [isOpen, mode, initialInvite, activeMemberId]);
+  }, [isOpen, mode, initialInvite, activeMemberId, defaultCategory]);
 
   if (!isOpen) return null;
 
@@ -76,6 +89,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
     onSave({
       title: title.trim(),
       titleDevanagari: titleDevanagari.trim(),
+      category,
       rsvp,
       ownerId,
       city: city.trim(),
@@ -125,6 +139,31 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
             value={titleDevanagari}
             onChange={setTitleDevanagari}
           />
+
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
+              Category
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {GUEST_CATEGORIES.map((cat) => {
+                const active = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategory(cat.id)}
+                    className={`px-3 py-2 rounded-xl text-sm font-semibold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-rose-800 text-white border-rose-800 shadow-xs'
+                        : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
+                    }`}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
