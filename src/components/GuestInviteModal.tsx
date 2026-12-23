@@ -144,7 +144,7 @@ export const GuestInviteModal: React.FC<GuestInviteModalProps> = ({
             <label className="block text-xs font-semibold uppercase tracking-wider text-stone-600 mb-1.5">
               Category
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {GUEST_CATEGORIES.map((cat) => {
                 const active = category === cat.id;
                 return (

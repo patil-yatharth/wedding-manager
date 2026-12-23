@@ -48,6 +48,10 @@ const CATEGORY_BADGE: Record<GuestCategory, { label: string; cls: string }> = {
     label: 'Doctors',
     cls: 'bg-teal-50 text-teal-800 border border-teal-200/80',
   },
+  friends: {
+    label: 'Friends',
+    cls: 'bg-indigo-50 text-indigo-800 border border-indigo-200/80',
+  },
   others: {
     label: 'Others',
     cls: 'bg-stone-100 text-stone-700 border border-stone-200/80',
@@ -117,6 +121,7 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
     const counts: Record<GuestCategory, { invites: number; guests: number }> = {
       relatives: { invites: 0, guests: 0 },
       doctors: { invites: 0, guests: 0 },
+      friends: { invites: 0, guests: 0 },
       others: { invites: 0, guests: 0 },
     };
     for (const inv of invites) {
@@ -205,14 +210,14 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
   return (
     <div className="space-y-5 pb-20">
       {/* Category Tabs */}
-      <div className="bg-white rounded-2xl border border-stone-200/80 p-1.5 shadow-2xs grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      <div className="bg-white rounded-2xl border border-stone-200/80 p-1.5 shadow-2xs grid grid-cols-2 sm:grid-cols-5 gap-1.5">
         <button
           type="button"
           onClick={() => {
             setSelectedCategory('all');
             setSelectedTag('all');
           }}
-          className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
+          className={`col-span-2 sm:col-span-1 flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors cursor-pointer ${
             selectedCategory === 'all'
               ? 'bg-stone-900 text-white shadow-xs'
               : 'text-stone-600 hover:bg-stone-100'
