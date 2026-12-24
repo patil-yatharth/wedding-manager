@@ -4,12 +4,13 @@ export type EntryStatus = 'planned' | 'booked' | 'paid';
 
 export type RsvpStatus = 'pending' | 'invited' | 'confirmed' | 'declined';
 
-export type GuestCategory = 'relatives' | 'doctors' | 'friends' | 'others';
+export type GuestCategory = 'relatives' | 'doctors' | 'friends' | 'dapora' | 'others';
 
 export const GUEST_CATEGORIES: { id: GuestCategory; label: string }[] = [
   { id: 'relatives', label: 'Relatives' },
   { id: 'doctors', label: 'Doctors' },
   { id: 'friends', label: 'Friends' },
+  { id: 'dapora', label: 'Dapora' },
   { id: 'others', label: 'Others' },
 ];
 
@@ -18,6 +19,7 @@ export function getInviteCategory(invite: Pick<GuestInvite, 'category'>): GuestC
     invite.category === 'relatives' ||
     invite.category === 'doctors' ||
     invite.category === 'friends' ||
+    invite.category === 'dapora' ||
     invite.category === 'others'
   ) {
     return invite.category;

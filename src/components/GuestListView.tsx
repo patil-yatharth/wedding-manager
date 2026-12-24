@@ -52,6 +52,10 @@ const CATEGORY_BADGE: Record<GuestCategory, { label: string; cls: string }> = {
     label: 'Friends',
     cls: 'bg-indigo-50 text-indigo-800 border border-indigo-200/80',
   },
+  dapora: {
+    label: 'Dapora',
+    cls: 'bg-sky-50 text-sky-800 border border-sky-200/80',
+  },
   others: {
     label: 'Others',
     cls: 'bg-stone-100 text-stone-700 border border-stone-200/80',
@@ -122,6 +126,7 @@ export const GuestListView: React.FC<GuestListViewProps> = ({
       relatives: { invites: 0, guests: 0 },
       doctors: { invites: 0, guests: 0 },
       friends: { invites: 0, guests: 0 },
+      dapora: { invites: 0, guests: 0 },
       others: { invites: 0, guests: 0 },
     };
     for (const inv of invites) {
